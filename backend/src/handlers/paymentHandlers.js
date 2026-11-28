@@ -72,11 +72,12 @@ export function createPaymentHandlers({ config, store, midtrans }) {
     },
 
     /**
-     * Local-only helper to create a test order without BE-1.
+     * Helper to create a test/sandbox order in local mode or non-production Supabase sandbox
+     * before FE-2 connects Supabase Auth + BE-1 `create_order` RPC.
      */
     async devCreateOrder(req, res) {
-      if (config.storageMode !== 'local') {
-        return fail(res, 'Dev order endpoint is only enabled in STORAGE_MODE=local', 403);
+      if (config.storageMode !== 'local' && config.isProduction) {
+        return fail(res, 'Dev order endpoint is disabled in production mode', 403);
       }
 
       const body = await readJsonBody(req);
@@ -91,7 +92,7 @@ export function createPaymentHandlers({ config, store, midtrans }) {
         grossAmount,
       });
 
-      return ok(res, 'Local test order created', order, 201);
+      return ok(res, 'Test order created', order, 201);
     },
 
     async devListOrders(req, res) {

@@ -11,6 +11,8 @@ import 'package:vegetables_app/providers/order_provider.dart';
 import 'package:vegetables_app/providers/payment_provider.dart';
 
 class _MockHttpClientAdapter implements HttpClientAdapter {
+  Map<String, dynamic>? lastCreatePayload;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -31,6 +33,7 @@ class _MockHttpClientAdapter implements HttpClientAdapter {
       );
     }
     if (options.path.endsWith('/api/payments/create')) {
+      lastCreatePayload = options.data as Map<String, dynamic>?;
       return ResponseBody.fromString(
         jsonEncode({
           'success': true,
@@ -141,11 +144,16 @@ void main() {
   });
 
   test('PaymentProvider initiates checkout and checks payment status', () async {
-    final dio = Dio()..httpClientAdapter = _MockHttpClientAdapter();
+    final adapter = _MockHttpClientAdapter();
+    final dio = Dio()..httpClientAdapter = adapter;
     final payment = PaymentProvider(dio, backendBaseUrl: 'http://localhost:8080');
 
-    final initiated = await payment.initiateCheckoutPayment(grossAmount: 16000);
+    final initiated = await payment.initiateCheckoutPayment(
+      grossAmount: 16000,
+      enabledPayments: const ['bca_va'],
+    );
     expect(initiated, isTrue);
+    expect(adapter.lastCreatePayload?['enabled_payments'], ['bca_va']);
     expect(payment.orderId, 'ORD-MOCK-1');
     expect(payment.snapToken, 'snap-token-123');
     expect(payment.redirectUrl, contains('snap-token-123'));

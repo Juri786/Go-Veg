@@ -279,6 +279,24 @@ test('SupabaseStore issues expected PostgREST requests with service role key', a
   await secretStore.getOrderById('ORD-SB-1');
   assert.equal(calls[5].options.headers.apikey, 'sb_secret_opaque_key');
   assert.equal(calls[5].options.headers.Authorization, undefined);
+
+  // Verify createOrder resolves a Supabase profile UUID and inserts into /orders
+  const created = await secretStore.createOrder({
+    id: 'ORD-SB-NEW',
+    userId: 'firebase-uid-123',
+    grossAmount: 42000,
+  });
+  assert.equal(created.id, 'ORD-SB-1');
+  assert.equal(
+    calls[6].url,
+    'https://demo.supabase.co/rest/v1/profiles?select=id&limit=1',
+  );
+  assert.equal(calls[7].url, 'https://demo.supabase.co/rest/v1/orders');
+  assert.equal(calls[7].options.method, 'POST');
+  const insertBody = JSON.parse(calls[7].options.body);
+  assert.equal(insertBody.id, 'ORD-SB-NEW');
+  assert.equal(insertBody.user_id, 'ORD-SB-1');
+  assert.equal(insertBody.gross_amount, 42000);
 });
 
 test('MidtransService sends 10-minute expiry and page_expiry to Snap API', async () => {

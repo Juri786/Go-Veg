@@ -65,18 +65,31 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   static const List<String> _banks = ['BCA', 'BNI', 'Mandiri', 'BRI'];
   static const List<String> _wallets = ['GoPay', 'OVO', 'DANA', 'ShopeePay'];
-  static const Map<String, String> _virtualAccounts = {
-    'BCA': '8808 0812 3456 7890',
-    'BNI': '8810 0812 3456 7890',
-    'Mandiri': '8950 8081 2345 6789',
-    'BRI': '8888 0812 3456 7890',
+  static const Map<String, List<String>> _bankChannels = {
+    'BCA': ['bca_va'],
+    'BNI': ['bni_va'],
+    'Mandiri': ['echannel'],
+    'BRI': ['bri_va'],
   };
-  static const Map<String, String> _walletNumbers = {
-    'GoPay': '0812 3456 7890',
-    'OVO': '0813 4567 8901',
-    'DANA': '0814 5678 9012',
-    'ShopeePay': '0815 6789 0123',
+  static const Map<String, List<String>> _walletChannels = {
+    'GoPay': ['gopay'],
+    'OVO': ['ovo'],
+    'DANA': ['dana'],
+    'ShopeePay': ['shopeepay'],
   };
+
+  List<String>? get _selectedEnabledPayments {
+    switch (_selectedIndex) {
+      case 0:
+        return const ['other_qris'];
+      case 1:
+        return _bankChannels[_selectedBank];
+      case 2:
+        return _walletChannels[_selectedWallet];
+      default:
+        return null;
+    }
+  }
 
   int _selectedIndex = 0;
   String _selectedBank = 'BCA';
@@ -199,6 +212,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       userId: auth.userId,
       customerDetails: customerDetails.isEmpty ? null : customerDetails,
       itemDetails: itemDetails.isEmpty ? null : itemDetails,
+      enabledPayments: _selectedEnabledPayments,
     );
 
     if (!mounted) return false;
@@ -629,96 +643,59 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget _buildPaymentContent() {
     switch (_selectedIndex) {
       case 0:
-        return _buildQrisDetail();
+        return _buildMidtransChannelDetail(
+          icon: Icons.qr_code_2_rounded,
+          tint: primaryColor50,
+          title: 'QRIS',
+          subtitle: 'Pembayaran via Midtrans',
+          description:
+              'Kode QRIS ditampilkan langsung di halaman pembayaran Midtrans. Setelah selesai membayar, tekan tombol di bawah untuk verifikasi.',
+        );
       case 1:
-        return _buildBankDetail();
+        return _buildMidtransChannelDetail(
+          icon: Icons.account_balance_rounded,
+          tint: pastelBlue,
+          title: 'Bank $_selectedBank',
+          subtitle: 'Virtual Account via Midtrans',
+          description:
+              'Nomor Virtual Account $_selectedBank ditampilkan langsung di halaman pembayaran Midtrans. Setelah selesai membayar, tekan tombol di bawah untuk verifikasi.',
+        );
       case 2:
-        return _buildWalletDetail();
+        return _buildMidtransChannelDetail(
+          icon: Icons.account_balance_wallet_rounded,
+          tint: pastelOrange,
+          title: _selectedWallet,
+          subtitle: 'E-Wallet via Midtrans',
+          description:
+              'Pembayaran $_selectedWallet dilanjutkan langsung di halaman pembayaran Midtrans. Setelah selesai membayar, tekan tombol di bawah untuk verifikasi.',
+        );
       default:
         return _buildCashDetail();
     }
   }
 
-  Widget _buildQrisDetail() {
+  Widget _buildMidtransChannelDetail({
+    required IconData icon,
+    required Color tint,
+    required String title,
+    required String subtitle,
+    required String description,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildInfoHeader(
-          icon: Icons.qr_code_2_rounded,
-          tint: primaryColor50,
-          title: 'QRIS',
-          subtitle: 'Pembayaran via Midtrans',
+          icon: icon,
+          tint: tint,
+          title: title,
+          subtitle: subtitle,
         ),
         const SizedBox(height: 16),
         _buildDetailRow('Nominal', formatRupiah(_totalPrice)),
         const SizedBox(height: 12),
         Text(
-          'Kode QRIS ditampilkan langsung di halaman pembayaran Midtrans. Setelah selesai membayar, tekan tombol di bawah untuk verifikasi.',
+          description,
           style: AppText.body.copyWith(fontSize: 13),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBankDetail() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildInfoHeader(
-          icon: Icons.account_balance_rounded,
-          tint: pastelBlue,
-          title: 'Bank $_selectedBank',
-          subtitle: 'Virtual Account',
-        ),
-        const SizedBox(height: 16),
-        Text('Nomor Virtual Account', style: AppText.caption),
-        const SizedBox(height: 4),
-        Text(
-          _virtualAccounts[_selectedBank]!,
-          style: AppText.bodyStrong.copyWith(
-            fontSize: 16,
-            letterSpacing: 1.2,
-            color: primaryColor,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _buildDetailRow('Nominal', formatRupiah(_totalPrice)),
-        const SizedBox(height: 12),
-        Text(
-          'Nomor VA dummy untuk pengujian pembayaran.',
-          style: AppText.caption.copyWith(fontSize: 11),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildWalletDetail() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildInfoHeader(
-          icon: Icons.account_balance_wallet_rounded,
-          tint: pastelOrange,
-          title: _selectedWallet,
-          subtitle: 'E-Wallet',
-        ),
-        const SizedBox(height: 16),
-        Text('Nomor HP terdaftar', style: AppText.caption),
-        const SizedBox(height: 4),
-        Text(
-          _walletNumbers[_selectedWallet]!,
-          style: AppText.bodyStrong.copyWith(
-            fontSize: 16,
-            letterSpacing: 1.2,
-            color: primaryColor,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _buildDetailRow('Nominal', formatRupiah(_totalPrice)),
-        const SizedBox(height: 12),
-        Text(
-          'Nomor e-wallet dummy untuk pengujian pembayaran.',
-          style: AppText.caption.copyWith(fontSize: 11),
         ),
       ],
     );

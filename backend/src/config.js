@@ -50,6 +50,7 @@ export function loadConfig(overrides = {}) {
     port: Number(overrides.port ?? process.env.PORT ?? 8080),
     storageMode,
     midtransMode,
+    isProduction,
     midtransServerKey: overrides.midtransServerKey ?? process.env.MIDTRANS_SERVER_KEY ?? 'mock-midtrans-server-key',
     midtransSnapBaseUrl: isProduction
       ? 'https://app.midtrans.com/snap/v1'

@@ -61,6 +61,7 @@ class PaymentProvider extends ChangeNotifier {
     String? userId,
     Map<String, dynamic>? customerDetails,
     List<Map<String, dynamic>>? itemDetails,
+    List<String>? enabledPayments,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -82,6 +83,7 @@ class PaymentProvider extends ChangeNotifier {
         orderId: targetOrderId,
         customerDetails: customerDetails,
         itemDetails: itemDetails,
+        enabledPayments: enabledPayments,
       );
     } finally {
       _isLoading = false;
@@ -93,6 +95,7 @@ class PaymentProvider extends ChangeNotifier {
     required String orderId,
     Map<String, dynamic>? customerDetails,
     List<Map<String, dynamic>>? itemDetails,
+    List<String>? enabledPayments,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -103,6 +106,7 @@ class PaymentProvider extends ChangeNotifier {
         orderId: orderId,
         customerDetails: customerDetails,
         itemDetails: itemDetails,
+        enabledPayments: enabledPayments,
       );
     } finally {
       _isLoading = false;
@@ -114,6 +118,7 @@ class PaymentProvider extends ChangeNotifier {
     required String orderId,
     Map<String, dynamic>? customerDetails,
     List<Map<String, dynamic>>? itemDetails,
+    List<String>? enabledPayments,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -122,6 +127,8 @@ class PaymentProvider extends ChangeNotifier {
           'order_id': orderId,
           'customer_details': ?customerDetails,
           'item_details': ?itemDetails,
+          if (enabledPayments != null && enabledPayments.isNotEmpty)
+            'enabled_payments': enabledPayments,
         },
       );
       final data = response.data?['data'] as Map<String, dynamic>?;
