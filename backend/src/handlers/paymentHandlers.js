@@ -189,13 +189,19 @@ export function createPaymentHandlers({ config, store, midtrans }) {
       const rawGrossAmount = String(payload.gross_amount ?? '').trim();
       const signatureKey = String(payload.signature_key ?? '').trim();
 
-      const validSignature = verifyMidtransSignature({
-        orderId,
-        statusCode,
-        grossAmount: rawGrossAmount,
-        signatureKey,
-        serverKey: config.midtransServerKey,
-      });
+      const candidateKeys = [config.midtransSignatureKey, config.midtransServerKey]
+        .map((k) => String(k ?? '').trim())
+        .filter((k, idx, arr) => k.length > 0 && arr.indexOf(k) === idx);
+
+      const validSignature = candidateKeys.some((secret) =>
+        verifyMidtransSignature({
+          orderId,
+          statusCode,
+          grossAmount: rawGrossAmount,
+          signatureKey,
+          serverKey: secret,
+        }),
+      );
 
       if (!validSignature) {
         return fail(res, 'Invalid Midtrans signature_key', 401);

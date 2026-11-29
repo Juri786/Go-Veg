@@ -396,3 +396,34 @@ test('Vercel entrypoint and pre-parsed req.body handling work cleanly', async ()
     else process.env.MIDTRANS_MODE = prevMidtrans;
   }
 });
+
+test('webhook accepts separated MIDTRANS_SIGNATURE_KEY when distinct from MIDTRANS_SERVER_KEY', async () => {
+  const ctx = await startTestApp({
+    midtransServerKey: 'SB-Mid-server-snap-only',
+    midtransSignatureKey: 'separated-signature-secret-key',
+  });
+  try {
+    await requestJson(ctx.baseUrl, 'POST', '/api/dev/orders', {
+      order_id: 'ORD-SIG-SEP',
+      gross_amount: 37000,
+    });
+    const sig = computeMidtransSignature({
+      orderId: 'ORD-SIG-SEP',
+      statusCode: '200',
+      grossAmount: '37000.00',
+      serverKey: 'separated-signature-secret-key',
+    });
+    const webhookRes = await requestJson(ctx.baseUrl, 'POST', '/api/payments/webhook', {
+      order_id: 'ORD-SIG-SEP',
+      status_code: '200',
+      gross_amount: '37000.00',
+      transaction_status: 'settlement',
+      payment_type: 'bank_transfer',
+      signature_key: sig,
+    });
+    assert.equal(webhookRes.status, 200);
+    assert.equal(webhookRes.json.data.order_status, 'PAID');
+  } finally {
+    await ctx.close();
+  }
+});

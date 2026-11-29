@@ -52,6 +52,7 @@ export function loadConfig(overrides = {}) {
     midtransMode,
     isProduction,
     midtransServerKey: overrides.midtransServerKey ?? process.env.MIDTRANS_SERVER_KEY ?? 'mock-midtrans-server-key',
+    midtransSignatureKey: overrides.midtransSignatureKey ?? process.env.MIDTRANS_SIGNATURE_KEY ?? '',
     midtransSnapBaseUrl: isProduction
       ? 'https://app.midtrans.com/snap/v1'
       : 'https://app.sandbox.midtrans.com/snap/v1',
